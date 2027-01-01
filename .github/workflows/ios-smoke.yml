@@ -1,0 +1,28 @@
+name: iOS native smoke test
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ios-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios-smoke:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check approved sample and unzip
+        run: |
+          echo 'f88a0bc539a94d267d089940c24ef592a8a1460b3dabc65c175fa12d19d83d69  IOSNativeSmokeSample_0.1.0.zip' | shasum -a 256 -c -
+          unzip -q IOSNativeSmokeSample_0.1.0.zip
+          rm -f IOSSample/evidence/preflight.txt
+      - name: Native app and UI test
+        run: bash IOSSample/run-ios.sh
+      - name: Save evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-native-evidence
+          path: IOSSample/evidence/
+          retention-days: 7
